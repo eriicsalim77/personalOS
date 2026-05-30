@@ -100,3 +100,23 @@ export interface WeeklyStats {
   interviews: number;
   topRoleType: string;
 }
+
+export interface ScrapedJob {
+  externalId: string;
+  title: string;
+  company: string;
+  location: string;
+  description: string;
+  applyUrl: string;
+  datePosted: string;
+  salary: string;
+  source: string;
+  employerLogo: string;
+}
+
+export interface WorkflowJob extends ScrapedJob {
+  fitScore: number;
+  recommendedArchetype: string;
+  decision: "Go hard" | "Apply quickly" | "Skip";
+  scoreReason: string;
+}
