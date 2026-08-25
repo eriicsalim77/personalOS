@@ -92,6 +92,37 @@ export interface AIScoreResult {
   decisionReason: string;
 }
 
+export type SignalFit = "High" | "Medium" | "Low";
+
+export interface SignalPersona {
+  title: string;
+  seniority: string;
+  whyThem: string;
+}
+
+export interface SignalAccount {
+  company: string;
+  domain: string;
+  industry: string;
+  hqLocation: string;
+  employees: string;
+  fitScore: number;
+  fitTier: SignalFit;
+  fitReason: string;
+  buyingSignals: string[];
+  sourceUrls: string[];
+  persona: SignalPersona;
+  reasonNowHook: string;
+  firstTouchDraft: string;
+  confidence: "High" | "Medium" | "Low";
+  needsVerification: string[];
+}
+
+export interface SignalSearchResult {
+  icpSummary: string;
+  accounts: SignalAccount[];
+}
+
 export interface WeeklyStats {
   applied: number;
   outreachSent: number;
