@@ -8,6 +8,7 @@ const nav = [
   { href: "/jobs", label: "Jobs", icon: "💼" },
   { href: "/jobs/new", label: "Add Job", icon: "➕" },
   { href: "/contacts", label: "Contacts", icon: "👥" },
+  { href: "/signal-search", label: "Signal Search", icon: "🎯" },
 ];
 
 export default function Sidebar() {
