@@ -121,6 +121,8 @@ export interface SignalAccount {
 export interface SignalSearchResult {
   icpSummary: string;
   accounts: SignalAccount[];
+  sourceMode?: "exa" | "claude-only";
+  groundedSourceCount?: number;
 }
 
 export interface WeeklyStats {

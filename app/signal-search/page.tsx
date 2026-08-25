@@ -41,6 +41,9 @@ export default function SignalSearchPage() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<SignalSearchResult | null>(null);
   const [selected, setSelected] = useState<SignalAccount | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   async function runSearch() {
     if (!icpPrompt.trim()) {
@@ -64,6 +67,25 @@ export default function SignalSearchPage() {
       setError(e instanceof Error ? e.message : "Something broke");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function saveToJobs(account: SignalAccount) {
+    setSaveError(null);
+    setSaving(true);
+    try {
+      const res = await fetch("/api/signal/save-to-jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ account, icpSummary: result?.icpSummary }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Save failed");
+      setSavedKeys((prev) => new Set(prev).add(account.company));
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : "Save failed");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -192,7 +214,25 @@ export default function SignalSearchPage() {
       {result && (
         <>
           <div className="card">
-            <p className="text-xs uppercase tracking-wider text-[#6b7280] mb-2">ICP Summary</p>
+            <div className="flex items-start justify-between gap-4 mb-2">
+              <p className="text-xs uppercase tracking-wider text-[#6b7280]">ICP Summary</p>
+              <span
+                className={`badge ${
+                  result.sourceMode === "exa"
+                    ? "bg-green-500/15 text-green-400 border border-green-500/30"
+                    : "bg-orange-500/15 text-orange-400 border border-orange-500/30"
+                }`}
+                title={
+                  result.sourceMode === "exa"
+                    ? `Grounded on ${result.groundedSourceCount ?? 0} Exa results`
+                    : "No EXA_API_KEY — sources from Claude knowledge only; verify before sending"
+                }
+              >
+                {result.sourceMode === "exa"
+                  ? `Sources: Exa (${result.groundedSourceCount ?? 0})`
+                  : "Sources: Claude only"}
+              </span>
+            </div>
             <p className="text-sm text-[#e8eaf0]">{result.icpSummary}</p>
           </div>
 
@@ -309,12 +349,26 @@ export default function SignalSearchPage() {
                     <div className="bg-[#0f1117] border border-[#2a2d3a] rounded-lg p-3 text-sm text-[#e8eaf0] whitespace-pre-wrap">
                       {selected.firstTouchDraft}
                     </div>
-                    <button
-                      onClick={() => navigator.clipboard.writeText(selected.firstTouchDraft)}
-                      className="text-xs text-[#4f6ef7] hover:underline mt-2"
-                    >
-                      Copy draft
-                    </button>
+                    <div className="flex items-center gap-3 mt-2">
+                      <button
+                        onClick={() => navigator.clipboard.writeText(selected.firstTouchDraft)}
+                        className="text-xs text-[#4f6ef7] hover:underline"
+                      >
+                        Copy draft
+                      </button>
+                      <button
+                        onClick={() => saveToJobs(selected)}
+                        disabled={saving || savedKeys.has(selected.company)}
+                        className="text-xs text-[#4f6ef7] hover:underline disabled:opacity-50 disabled:no-underline"
+                      >
+                        {savedKeys.has(selected.company)
+                          ? "✓ Saved to Jobs"
+                          : saving
+                          ? "Saving…"
+                          : "Save to Jobs"}
+                      </button>
+                      {saveError && <span className="text-xs text-red-400">{saveError}</span>}
+                    </div>
                   </div>
 
                   {selected.needsVerification.length > 0 && (

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { anthropic, ERIC_CONTEXT } from "@/lib/claude";
 import { SignalSearchResult } from "@/lib/types";
+import { exaSearch, exaConfigured, ExaResult } from "@/lib/exa";
 
 export const maxDuration = 60;
 
@@ -15,6 +16,27 @@ export async function POST(req: NextRequest) {
     const targetCount = Math.min(Math.max(Number(count) || 15, 3), 30);
     const seedList = (seedAccounts as string | undefined)?.trim();
 
+    // Optional Exa grounding — collect real source URLs + snippets when configured.
+    let exaResults: ExaResult[] = [];
+    if (exaConfigured()) {
+      const query = seedList
+        ? `${icpPrompt}. Consider these companies and their recent news: ${seedList.split("\n").filter(Boolean).join(", ")}`
+        : icpPrompt;
+      exaResults = await exaSearch(query, {
+        numResults: Math.min(targetCount + 5, 20),
+        startPublishedDate: new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString(),
+      });
+    }
+
+    const groundingBlock = exaResults.length
+      ? `\nUse ONLY these real, dated web sources when writing buyingSignals and sourceUrls. Each source below has a URL and snippet — quote or paraphrase the snippet, cite the URL. If a company you want to include has no matching source here, either drop it or lower its confidence to "Low".\n\n${exaResults
+          .map(
+            (r, i) =>
+              `[${i + 1}] ${r.title}\nURL: ${r.url}${r.publishedDate ? `\nPublished: ${r.publishedDate}` : ""}\n${r.text?.slice(0, 500) ?? r.highlights?.join(" ") ?? ""}`
+          )
+          .join("\n\n")}\n`
+      : "";
+
     const message = await anthropic.messages.create({
       model: "claude-sonnet-4-6",
       max_tokens: 8000,
@@ -24,7 +46,7 @@ You are Eric's Signal Search analyst. Given an ICP prompt (and optional seed acc
 
 Ground rules:
 - Only use verifiable, well-known facts about companies. If unsure, mark it in "needsVerification" rather than fabricate.
-- "sourceUrls" must be real, well-known company/press URLs (homepage, careers page, blog, TechCrunch, etc.). Never invent article URLs. Prefer canonical roots (company.com/careers, company.com/blog) over specific article paths you're not certain exist.
+- "sourceUrls" must be real. When web sources are provided below, cite those URLs directly. When they aren't, prefer canonical roots (company.com/careers, company.com/blog) over specific article paths you're not certain exist.
 - "buyingSignals" must be specific, dated where possible, and tied to a source. Examples: "Raised $50M Series B in Q3 2024", "Hiring 12 SDRs on LinkedIn", "Launched AI product line in Oct 2025".
 - "reasonNowHook" = one sentence: why this account is worth outreach THIS week.
 - "firstTouchDraft" = a 3-4 sentence cold outreach opener written in Eric's voice — observational, specific, no fluff, ends with a soft CTA.
@@ -37,7 +59,7 @@ Ground rules:
 ${icpPrompt}
 
 ${seedList ? `Seed accounts to include and enrich (one per line, may be names or domains):\n${seedList}\n` : "No seed accounts provided — generate the list from your knowledge of companies matching the ICP."}
-
+${groundingBlock}
 Return ${targetCount} accounts ranked by fitScore descending.
 
 Return ONLY valid JSON in this exact shape (no prose, no code fences):
@@ -75,7 +97,12 @@ Return ONLY valid JSON in this exact shape (no prose, no code fences):
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) throw new Error("No JSON in AI response");
 
-    const result: SignalSearchResult = JSON.parse(jsonMatch[0]);
+    const parsed = JSON.parse(jsonMatch[0]) as SignalSearchResult;
+    const result: SignalSearchResult = {
+      ...parsed,
+      sourceMode: exaResults.length ? "exa" : "claude-only",
+      groundedSourceCount: exaResults.length,
+    };
     return NextResponse.json(result);
   } catch (err) {
     console.error("Signal research error:", err);
