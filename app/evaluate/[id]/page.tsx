@@ -3,7 +3,7 @@
 import { use, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useStore } from "@/lib/store";
+import { useHasHydrated, useStore } from "@/lib/store";
 import { evaluateOpportunity } from "@/lib/evaluate";
 
 export default function EvaluatePage({
@@ -19,10 +19,11 @@ export default function EvaluatePage({
   const opportunities = useStore((s) => s.opportunities);
 
   const [introRequested, setIntroRequested] = useState(false);
+  const hydrated = useHasHydrated();
 
   useEffect(() => {
-    if (!profile) router.replace("/");
-  }, [profile, router]);
+    if (hydrated && !profile) router.replace("/");
+  }, [hydrated, profile, router]);
 
   const opp = useMemo(
     () => opportunities.find((o) => o.id === id) ?? null,
@@ -38,7 +39,7 @@ export default function EvaluatePage({
     return evaluateOpportunity(opp, profile);
   }, [opp, profile]);
 
-  if (!profile) return null;
+  if (!hydrated || !profile) return null;
   if (!opp || !connection || !result) {
     return (
       <div className="max-w-2xl mx-auto">

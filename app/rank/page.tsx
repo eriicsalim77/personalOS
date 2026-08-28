@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useStore } from "@/lib/store";
+import { useHasHydrated, useStore } from "@/lib/store";
 import { rankConnections } from "@/lib/rank";
 import type { Connection } from "@/lib/types";
 
@@ -61,18 +61,20 @@ export default function RankPage() {
   const router = useRouter();
   const profile = useStore((s) => s.profile);
   const connections = useStore((s) => s.connections);
+  const hydrated = useHasHydrated();
 
   useEffect(() => {
+    if (!hydrated) return;
     if (!profile) router.replace("/");
     else if (connections.length === 0) router.replace("/connect");
-  }, [profile, connections.length, router]);
+  }, [hydrated, profile, connections.length, router]);
 
   const ranked = useMemo(() => {
     if (!profile) return [];
     return rankConnections(connections, profile);
   }, [profile, connections]);
 
-  if (!profile || connections.length === 0) return null;
+  if (!hydrated || !profile || connections.length === 0) return null;
 
   const direct = ranked.filter((c) => c.type === "direct");
   const connectors = ranked.filter((c) => c.type === "connector");

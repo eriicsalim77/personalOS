@@ -3,7 +3,7 @@
 import { use, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useStore } from "@/lib/store";
+import { useHasHydrated, useStore } from "@/lib/store";
 
 type SendResult = {
   ok: boolean;
@@ -26,6 +26,7 @@ export default function ActivatePage({
   const outreach = useStore((s) => s.outreach);
   const upsertOutreach = useStore((s) => s.upsertOutreach);
   const updateOutreachStatus = useStore((s) => s.updateOutreachStatus);
+  const hydrated = useHasHydrated();
 
   const connection = useMemo(
     () => connections.find((c) => c.id === id) ?? null,
@@ -43,8 +44,8 @@ export default function ActivatePage({
   const [sendResult, setSendResult] = useState<SendResult | null>(null);
 
   useEffect(() => {
-    if (!profile) router.replace("/");
-  }, [profile, router]);
+    if (hydrated && !profile) router.replace("/");
+  }, [hydrated, profile, router]);
 
   useEffect(() => {
     if (!connection || !profile) return;
@@ -82,7 +83,7 @@ export default function ActivatePage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connection?.id]);
 
-  if (!profile) return null;
+  if (!hydrated || !profile) return null;
   if (!connection) {
     return (
       <div className="max-w-2xl mx-auto">

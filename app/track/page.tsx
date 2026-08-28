@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useStore } from "@/lib/store";
+import { useHasHydrated, useStore } from "@/lib/store";
 import type { OutreachStatus } from "@/lib/types";
 
 const STATUS_STYLES: Record<OutreachStatus, string> = {
@@ -23,10 +23,11 @@ export default function TrackPage() {
   const updateOutreachStatus = useStore((s) => s.updateOutreachStatus);
 
   const [parsingId, setParsingId] = useState<string | null>(null);
+  const hydrated = useHasHydrated();
 
   useEffect(() => {
-    if (!profile) router.replace("/");
-  }, [profile, router]);
+    if (hydrated && !profile) router.replace("/");
+  }, [hydrated, profile, router]);
 
   const rows = useMemo(() => {
     return outreach
@@ -79,7 +80,7 @@ export default function TrackPage() {
     }
   };
 
-  if (!profile) return null;
+  if (!hydrated || !profile) return null;
 
   return (
     <div className="max-w-3xl mx-auto">

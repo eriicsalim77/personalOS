@@ -34,6 +34,8 @@ const emptyProfile: UserProfile = {
   preferences: "",
 };
 
+import { useEffect, useState } from "react";
+
 export const useStore = create<SettleState>()(
   persist(
     (set) => ({
@@ -68,3 +70,19 @@ export const useStore = create<SettleState>()(
 );
 
 export const defaultProfile = emptyProfile;
+
+// Returns true once the persisted store has finished loading from
+// localStorage. Guards on pages that redirect on missing state
+// should wait for this, otherwise they bounce before hydration.
+export function useHasHydrated(): boolean {
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    const unsub = useStore.persist.onFinishHydration(() => setHydrated(true));
+    if (useStore.persist.hasHydrated()) setHydrated(true);
+    return () => {
+      unsub();
+    };
+  }, []);
+  return hydrated;
+}
+

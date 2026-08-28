@@ -2,19 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { defaultProfile, useStore } from "@/lib/store";
+import { defaultProfile, useHasHydrated, useStore } from "@/lib/store";
 
 export default function OnboardPage() {
   const router = useRouter();
   const savedProfile = useStore((s) => s.profile);
   const setProfile = useStore((s) => s.setProfile);
   const [form, setForm] = useState(defaultProfile);
-  const [hydrated, setHydrated] = useState(false);
+  const hydrated = useHasHydrated();
 
   useEffect(() => {
-    setHydrated(true);
-    if (savedProfile) setForm(savedProfile);
-  }, [savedProfile]);
+    if (hydrated && savedProfile) setForm(savedProfile);
+  }, [hydrated, savedProfile]);
 
   const update = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
