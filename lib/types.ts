@@ -1,102 +1,55 @@
-export type JobStatus =
-  | "💾 Saved"
-  | "📤 Applied"
-  | "📨 Outreach Sent"
-  | "🔁 Follow-Up Needed"
-  | "☕ Coffee Chat"
-  | "📞 Phone Screen"
-  | "🎯 Interview"
-  | "🏁 Final Round"
-  | "🎉 Offer"
-  | "❌ Rejected"
-  | "🔒 Closed";
-
-export type RoleType =
-  | "Growth Analytics"
-  | "Paid Social / Performance"
-  | "Marketing Analytics"
-  | "Sales Strategy / GTM"
-  | "Revenue / Biz Ops"
-  | "Partnerships / CS Strategy"
-  | "Product / AI Operator";
-
-export type ResumeVersion =
-  | "Growth / Paid Media"
-  | "Analytics / Strategy"
-  | "GTM / Partnerships"
-  | "Product / AI Operator";
-
-export type ContactType =
-  | "Recruiter"
-  | "Hiring Manager"
-  | "Team Member"
-  | "Warm Contact"
-  | "Alumni";
-
-export type ResponseStatus = "Pending" | "Responded" | "No Response";
-
-export interface Job {
-  id: string;             // row number as string
-  company: string;
-  roleTitle: string;
-  fitScore: number;
-  salary: string;
-  applyUrl: string;
-  dateApplied: string;
-  status: JobStatus;
-  notes: string;
-  // Extended fields
-  roleType: RoleType | "";
-  location: string;
-  visaFriendly: "Yes" | "No" | "Unknown" | "";
-  resumeVersion: ResumeVersion | "";
-  contact1: string;
-  contact2: string;
-  contact3: string;
-  outreachSent: boolean;
-  followUpDate: string;
-  nextAction: string;
-}
-
-export interface Contact {
-  id: string;
+export type UserProfile = {
   name: string;
-  title: string;
-  company: string;
-  linkedinUrl: string;
-  contactType: ContactType;
-  relatedJobId: string;
-  relatedJobTitle: string;
-  messageType: string;
-  messageSentDate: string;
-  responseStatus: ResponseStatus;
-  responseDate: string;
-  followUpDate: string;
-  followUpSent: boolean;
-  thankYouSent: boolean;
-  notes: string;
-}
+  destinationCity: string;
+  budgetMin: number;
+  budgetMax: number;
+  moveInDate: string;
+  workLocation: string;
+  preferences?: string;
+};
 
-export interface AIScoreResult {
-  total: number;
-  breakdown: {
-    roleAlignment: { score: number; reason: string };
-    companyValue: { score: number; reason: string };
-    salary: { score: number; reason: string };
-    visaTiming: { score: number; reason: string };
-    warmContact: { score: number; reason: string };
-  };
-  recommendedArchetype: ResumeVersion;
-  roleTesis: string[];
-  decision: "Go hard" | "Apply quickly" | "Skip";
-  decisionReason: string;
-}
+export type Connection = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  company?: string;
+  position?: string;
+  connectedOn?: string;
+  email?: string;
+  city?: string;
+  neighborhood?: string;
+  degree: 1 | 2;
+  type: 'direct' | 'connector';
+  sfConnectionCount?: number;
+  relevanceScore: number;
+};
 
-export interface WeeklyStats {
-  applied: number;
-  outreachSent: number;
-  followUps: number;
-  replies: number;
-  interviews: number;
-  topRoleType: string;
-}
+export type OutreachStatus = 'draft' | 'sent' | 'opened' | 'replied';
+
+export type Outreach = {
+  connectionId: string;
+  draft: string;
+  status: OutreachStatus;
+  reply?: string;
+  sentAt?: string;
+  repliedAt?: string;
+  opportunityId?: string;
+};
+
+export type Opportunity = {
+  id: string;
+  connectionId: string;
+  priceMonthly: number;
+  neighborhood: string;
+  description: string;
+  fitScore: number;
+  fitBreakdown: { label: string; pass: boolean }[];
+};
+
+export type Step =
+  | 'onboard'
+  | 'connect'
+  | 'rank'
+  | 'activate'
+  | 'track'
+  | 'evaluate';

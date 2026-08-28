@@ -1,80 +1,84 @@
-# Eric's Job Search OS
+# Settle In
 
-A personal job search operating system built on Next.js + Google Sheets + Claude AI.
+Find your next home through your existing network. Import your real
+LinkedIn connections, rank who can best help you find a place in a new
+city, draft personal outreach, and actually send it.
 
-## What it does
+Hackathon build. Demo city: **San Francisco**.
 
-- **Dashboard** — daily view of top-scored roles + who needs follow-up today
-- **Jobs tracker** — syncs with your existing Google Sheet, sortable by fit score
-- **Add Job** — paste a JD → AI scores it /10 and picks your positioning angle
-- **Resume Tailor** — AI generates exact summary, bullets, and skills to swap in per role
-- **Email Drafter** — AI writes personalized outreach for recruiter / HM / peer / warm contact
-- **Contacts CRM** — tracks who you messaged, who responded, who needs follow-up
-- **AI Follow-Up** — surfaces overdue follow-ups and pre-writes the message
+## Stack
 
----
+- Next.js (App Router) + TypeScript + Tailwind
+- Zustand (in-memory + `localStorage`) for state — no database
+- Anthropic API for drafting outreach and parsing replies
+- Arcade.dev for the real Gmail send
+- Deploys on Vercel
 
-## Setup (takes ~10 minutes)
-
-### 1. Clone and install
+## Setup
 
 ```bash
 npm install
-```
-
-### 2. Get Google Sheets API credentials
-
-1. Go to [console.cloud.google.com](https://console.cloud.google.com)
-2. Create a new project (or use an existing one)
-3. Enable the **Google Sheets API** (search for it in the API library)
-4. Go to **IAM & Admin → Service Accounts → Create Service Account**
-5. Name it anything (e.g. `eric-job-os`)
-6. Click **Create and Continue → Done**
-7. Click the service account → **Keys → Add Key → Create new key → JSON**
-8. Download the JSON file
-
-### 3. Share your Google Sheet with the service account
-
-1. Open the downloaded JSON file
-2. Copy the `client_email` field (looks like `eric-job-os@your-project.iam.gserviceaccount.com`)
-3. Open your Google Sheet
-4. Click **Share** → paste the email → set to **Editor** → Share
-
-### 4. Set up environment variables
-
-```bash
-cp .env.local.example .env.local
-```
-
-Edit `.env.local`:
-
-- `GOOGLE_SHEET_ID` — already filled in with your sheet ID
-- `GOOGLE_SERVICE_ACCOUNT_JSON` — paste the entire contents of the downloaded JSON file as one line
-- `ANTHROPIC_API_KEY` — get from [console.anthropic.com](https://console.anthropic.com)
-
-### 5. Run it
-
-```bash
+cp .env.local.example .env.local  # fill in what you have
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000)
+Open http://localhost:3000.
 
----
+### Environment variables
 
-## Google Sheet structure
+- `ANTHROPIC_API_KEY` — used to draft outreach and parse replies. If
+  unset, the app falls back to a decent template + regex parser.
+- `ARCADE_API_KEY` and `ARCADE_USER_ID` — used to actually send Gmail.
+  If unset, `/api/send` returns a simulated success so the rest of the
+  flow still demos.
 
-The app reads your existing **Sheet1** tab and adds extended columns (J–S) if they don't exist yet.
-It also creates a **Contacts** tab automatically on first run.
+## Flow
 
-Your existing data is never overwritten — the app only adds columns to the right.
+1. **Onboard** — name, destination city, budget, move-in date, work
+   location, preferences.
+2. **Connect** — import a LinkedIn CSV export, or click **Use sample
+   network** for the seed data in `lib/seed.ts`. For the live demo,
+   sample is recommended.
+3. **Rank** — connections scored 0-100 using a simple heuristic (see
+   `lib/rank.ts`): in-metro, degree, near-work neighborhood, and
+   relationship recency. Connectors get a bonus per SF-connection.
+4. **Activate** — pick a connection; the LLM drafts a short, personal
+   outreach message from the profile. Edit, then send via Arcade Gmail.
+   **This is the moment that wins the demo.**
+5. **Track** — every outreach with its status. Replies get parsed by
+   the LLM into a housing Opportunity.
+6. **Evaluate** — the opportunity is scored against the profile
+   (budget, commute, transit, prefs, market rent) with pass/fail
+   checks. **Request intro** is a stub.
 
----
+For demo continuity, sending to the first seed contact (Maya) queues a
+simulated reply after 8 seconds so the whole flow completes without
+needing Gmail read-back wired.
 
-## Daily workflow
+## What's real vs mocked
 
-1. Open the app → Dashboard shows your top-scored roles and today's follow-up actions
-2. Add new roles via **Add Job** → paste JD → AI scores and positions it
-3. For high-fit roles → use **Tailor Resume** and **Draft Outreach** tabs
-4. Log contacts in **Contacts** → app tracks who needs follow-up
-5. Every Sunday: review the pipeline stats on the dashboard
+- **Real:** onboarding, CSV parse, ranking, LLM drafting, LLM reply
+  parsing, and the Arcade Gmail send.
+- **Seeded/mocked:** connection cities + neighborhoods, connectors,
+  reply detection, commute + transit facts (see `lib/commute.ts`).
+
+## Layout
+
+```
+app/
+  page.tsx              # 1. Onboard
+  connect/page.tsx      # 2. Connect network
+  rank/page.tsx         # 3. Ranked list
+  activate/[id]/page.tsx  # 4. Draft & send outreach
+  track/page.tsx        # 5. Outreach + leads
+  evaluate/[id]/page.tsx  # 6. Fit evaluation
+  api/
+    ai/draft/route.ts       # LLM outreach draft
+    ai/parse-reply/route.ts # LLM reply -> Opportunity
+    send/route.ts           # Arcade Gmail send
+lib/
+  types.ts     seed.ts     rank.ts     csv.ts
+  store.ts     prompts.ts  commute.ts  evaluate.ts
+components/
+  StepHeader.tsx
+```
